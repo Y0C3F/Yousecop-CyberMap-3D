@@ -17,6 +17,7 @@
   let attackCount = 2847;
   let blockedCount = 28471;
   let mapProvider = "satellite";
+  let customRoutes = [];
 
   // 3D Globe state (Direct Three.js — 60 FPS)
   let renderer = null;
@@ -88,8 +89,83 @@
   }
 
   function filteredRoutes() {
-    if (activeTypeFilter === "All") return window.CM_ROUTES;
-    return window.CM_ROUTES.filter((r) => r.type.toLowerCase().includes(activeTypeFilter.toLowerCase()));
+    const allRoutes = [...window.CM_ROUTES, ...customRoutes];
+    if (activeTypeFilter === "All") return allRoutes;
+    return allRoutes.filter((r) => r.type.toLowerCase().includes(activeTypeFilter.toLowerCase()));
+  }
+
+  function inferFeedMeta(text) {
+    const s = String(text || "").toLowerCase();
+    if (s.includes("ransom")) return { type: "Ransomware", col: window.CM_PALETTE.RED };
+    if (s.includes("ddos") || s.includes("flood")) return { type: "DDoS", col: window.CM_PALETTE.ORANGE };
+    if (s.includes("phish")) return { type: "Phishing", col: window.CM_PALETTE.BLUE };
+    if (s.includes("c2") || s.includes("beacon") || s.includes("cobalt")) return { type: "C2", col: window.CM_PALETTE.PURPLE };
+    return { type: "Exploit", col: window.CM_PALETTE.GREEN };
+  }
+
+  function ensureCity(ref, fallbackIndex) {
+    if (ref && typeof ref === "object" && ref.id && typeof ref.lat === "number" && typeof ref.lng === "number") {
+      if (!window.CM_CITIES.some((c) => c.id === ref.id)) {
+        window.CM_CITIES.push({
+          id: String(ref.id),
+          label: ref.name || ref.label || String(ref.id),
+          country: ref.country || "Custom",
+          lat: ref.lat,
+          lng: ref.lng,
+          col: ref.col || window.CM_PALETTE.CYAN,
+          role: ref.role || "CUSTOM NODE",
+          count: ref.count || 1,
+          group: ref.group || "Imported Feed",
+        });
+      }
+      return String(ref.id);
+    }
+    if (typeof ref === "string" && window.CM_CITIES.some((c) => c.id === ref)) {
+      return ref;
+    }
+    return window.CM_CITIES[fallbackIndex % window.CM_CITIES.length].id;
+  }
+
+  function parseThreatFeed(rawText) {
+    const data = JSON.parse(rawText);
+    const routes = [];
+    const citiesLen = window.CM_CITIES.length || 1;
+    const stixTypes = new Set(["indicator", "attack-pattern", "threat-actor", "sighting", "intrusion-set", "malware"]);
+
+    if (data && data.type === "bundle" && Array.isArray(data.objects)) {
+      data.objects.forEach((obj, idx) => {
+        if (!obj || !stixTypes.has(obj.type)) return;
+        const label = obj.name || obj.pattern || obj.description || obj.type;
+        const meta = inferFeedMeta(`${obj.type} ${label} ${(obj.labels || []).join(" ")}`);
+        const fromId = ensureCity(obj.x_from, idx);
+        const toId = ensureCity(obj.x_to, (idx + 3) % citiesLen);
+        routes.push({
+          from: fromId,
+          to: toId,
+          type: meta.type,
+          col: obj.x_col || meta.col,
+          label: String(label).slice(0, 64),
+          imported: true,
+        });
+      });
+    } else {
+      const items = Array.isArray(data) ? data : Array.isArray(data?.routes) ? data.routes : [];
+      items.forEach((item, idx) => {
+        if (!item || typeof item !== "object") return;
+        const meta = inferFeedMeta(item.type || item.label);
+        const fromId = ensureCity(item.from, idx);
+        const toId = ensureCity(item.to, (idx + 2) % citiesLen);
+        routes.push({
+          from: fromId,
+          to: toId,
+          type: item.type || meta.type,
+          col: item.col || meta.col,
+          label: item.label || `${fromId} -> ${toId}`,
+          imported: true,
+        });
+      });
+    }
+    return routes;
   }
 
   // ── 60 FPS Three.js Globe ──────────────────────────────────────────────────
@@ -723,6 +799,64 @@
     $("cm-theme-select").addEventListener("change", (e) => setTheme(e.target.value));
     document.querySelectorAll("[data-view]").forEach((btn) => btn.addEventListener("click", () => switchView(btn.dataset.view)));
     $("btn-clear-all").addEventListener("click", clearAllFilters);
+
+    $("btn-import-feed")?.addEventListener("click", () => $("cm-feed-file")?.click());
+    $("cm-feed-file")?.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = parseThreatFeed(String(reader.result || ""));
+          if (!parsed.length) return;
+          customRoutes = [...customRoutes, ...parsed];
+          const cityMap = Object.fromEntries(window.CM_CITIES.map((c) => [c.id, c]));
+          const nowStr = new Date().toLocaleTimeString([], { hour12: false });
+          const newEvents = parsed.map((r, idx) => ({
+            id: `STIX-${Date.now().toString().slice(-4)}-${idx + 1}`,
+            time: nowStr,
+            attacker: `Feed (${r.type})`,
+            target: cityMap[r.to]?.label || r.to,
+            vector: r.label || r.type,
+            port: 443,
+            origin: cityMap[r.from]?.label || r.from,
+            destination: cityMap[r.to]?.label || r.to,
+            severity: "high",
+            status: "IMPORTED",
+          }));
+          streamAttacks = [...newEvents, ...streamAttacks].slice(0, 40);
+          const newFeeds = parsed.map((r) => ({
+            src: cityMap[r.from]?.label || r.from,
+            dst: cityMap[r.to]?.label || r.to,
+            type: `${r.type} (Feed)`,
+            sev: "high",
+            ts: "Imported",
+          }));
+          feedItems = [...newFeeds, ...feedItems].slice(0, 20);
+          if ($("cm-imported-count")) $("cm-imported-count").textContent = String(customRoutes.length);
+          $("btn-clear-imported")?.classList.remove("hidden");
+          rebuildGlobeArcs();
+          renderLeafletArcs();
+          renderFeedLists();
+          renderCallouts();
+          if (activeView === "siem") renderSiem();
+        } catch (err) {
+          console.error("Threat feed import error:", err);
+        } finally {
+          e.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    });
+    $("btn-clear-imported")?.addEventListener("click", () => {
+      customRoutes = [];
+      if ($("cm-imported-count")) $("cm-imported-count").textContent = "0";
+      $("btn-clear-imported")?.classList.add("hidden");
+      rebuildGlobeArcs();
+      renderLeafletArcs();
+      renderFeedLists();
+      renderCallouts();
+    });
 
     const toggleSpin = () => {
       autoSpin = !autoSpin;

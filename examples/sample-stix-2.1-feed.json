@@ -1,0 +1,53 @@
+{
+  "type": "bundle",
+  "id": "bundle--6f2a9c4b-1b7d-4e3a-9d2e-111122223333",
+  "objects": [
+    {
+      "type": "indicator",
+      "spec_version": "2.1",
+      "id": "indicator--8a1b2c3d-4e5f-4a6b-8c7d-000000000001",
+      "created": "2026-12-14T10:00:00.000Z",
+      "modified": "2026-12-14T10:00:00.000Z",
+      "name": "LockBit 4.0 C2 Beacon",
+      "pattern": "[ipv4-addr:value = '185.220.101.42']",
+      "pattern_type": "stix",
+      "labels": ["ransomware", "c2"],
+      "x_from": "moscow",
+      "x_to": "paris"
+    },
+    {
+      "type": "attack-pattern",
+      "spec_version": "2.1",
+      "id": "attack-pattern--8a1b2c3d-4e5f-4a6b-8c7d-000000000002",
+      "created": "2026-12-14T10:05:00.000Z",
+      "modified": "2026-12-14T10:05:00.000Z",
+      "name": "SYN / UDP Amplification DDoS Wave",
+      "description": "Volumetric reflection targeting financial edge gateways",
+      "x_from": "beijing",
+      "x_to": "london"
+    },
+    {
+      "type": "malware",
+      "spec_version": "2.1",
+      "id": "malware--8a1b2c3d-4e5f-4a6b-8c7d-000000000003",
+      "created": "2026-12-14T10:10:00.000Z",
+      "modified": "2026-12-14T10:10:00.000Z",
+      "name": "Cobalt Strike HTTPS Stager",
+      "is_family": false,
+      "labels": ["c2", "beacon"],
+      "x_from": "tehran",
+      "x_to": "washington"
+    },
+    {
+      "type": "threat-actor",
+      "spec_version": "2.1",
+      "id": "threat-actor--8a1b2c3d-4e5f-4a6b-8c7d-000000000004",
+      "created": "2026-12-14T10:15:00.000Z",
+      "modified": "2026-12-14T10:15:00.000Z",
+      "name": "Spearphishing MFA Fatigue Campaign",
+      "labels": ["phishing"],
+      "x_from": "lagos",
+      "x_to": "frankfurt"
+    }
+  ]
+}
