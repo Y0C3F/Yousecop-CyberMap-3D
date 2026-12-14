@@ -75,6 +75,11 @@ python -m http.server 8771 --bind 127.0.0.1
 
 Open **http://127.0.0.1:8771** in your browser.
 
+### SOC Wallboard Keyboard Shortcuts
+- `1`–`4`: Switch between `3D Globe`, `2D Satellite`, `Multi-Source`, and `SIEM Console`
+- `T`: Toggle between **ToolNova Night-City** and **Royal World** themes
+- `Space`: Pause / resume 3D Globe rotation
+
 ---
 
 ## Contributing & Governance

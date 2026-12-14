@@ -763,5 +763,20 @@
 
     $("cm-clock").textContent = new Date().toLocaleTimeString([], { hour12: false });
     setInterval(syncTick, 1000);
+
+    // SOC Wallboard Keyboard Shortcuts (1-4 views, T theme toggle, Space spin)
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target?.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const viewKeys = { "1": "globe", "2": "map2d", "3": "feeds", "4": "siem" };
+      if (viewKeys[e.key]) {
+        switchView(viewKeys[e.key]);
+      } else if (e.key.toLowerCase() === "t") {
+        setTheme(activeTheme === "toolnova" ? "royal" : "toolnova");
+      } else if (e.code === "Space" && activeView === "globe") {
+        e.preventDefault();
+        toggleSpin();
+      }
+    });
   });
 })();
