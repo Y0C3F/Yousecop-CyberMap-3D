@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yousecop-CyberMap-3D — Global Cyber Threat Globe</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css?v=2" />
+</head>
+<body data-theme="toolnova">
+  <div class="cm-space-bg"></div>
+
+  <div class="cm-shell">
+    <!-- Slim Left Vertical Rail -->
+    <aside class="cm-rail" aria-label="View Switcher">
+      <button type="button" data-view="globe" class="w-9 h-9 rounded-xl bg-indigo-500/25 border border-sky-400/40 flex items-center justify-center text-sky-300 hover:bg-sky-400/30 transition" title="Yousecop CyberMap 3D">
+        <i data-lucide="sparkles" class="w-5 h-5"></i>
+      </button>
+
+      <div class="cm-rail-dots">
+        <button type="button" class="cm-rail-dot active" data-view="globe" data-tip="3D Threat Globe" aria-label="3D Threat Globe"></button>
+        <button type="button" class="cm-rail-dot" data-view="map2d" data-tip="2D Satellite Arc Map" aria-label="2D Satellite Arc Map"></button>
+        <button type="button" class="cm-rail-dot" data-view="feeds" data-tip="Multi-Source Feeds" aria-label="Multi-Source Feeds"></button>
+        <button type="button" class="cm-rail-dot" data-view="siem" data-tip="SIEM Stream &amp; Analytics" aria-label="SIEM Stream &amp; Analytics"></button>
+      </div>
+
+      <button type="button" id="btn-rail-spin" class="w-9 h-9 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-sky-200 hover:bg-white/20 transition" title="Pause / Resume Spin">
+        <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+      </button>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="cm-main">
+      <!-- Top Header -->
+      <header class="flex flex-wrap items-center justify-between gap-3 z-20">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2 font-display font-extrabold tracking-widest text-sm sm:text-base uppercase">
+            <span class="text-indigo-400">YOUSECOP</span>
+            <span class="text-sky-300">CYBERMAP</span>
+            <span class="px-2 py-0.5 rounded-full bg-sky-400/15 border border-sky-400/40 text-[10px] font-mono text-sky-200">3D</span>
+          </div>
+
+          <select id="cm-theme-select" class="cm-select text-xs font-semibold" aria-label="Theme selector">
+            <option value="toolnova">Theme: ToolNova Night</option>
+            <option value="royal">Theme: Royal World</option>
+          </select>
+
+          <nav class="hidden md:flex items-center gap-1">
+            <button type="button" class="cm-top-link active" data-view="globe">3D Globe</button>
+            <button type="button" class="cm-top-link" data-view="map2d">2D Satellite</button>
+            <button type="button" class="cm-top-link" data-view="feeds">Multi-Source</button>
+            <button type="button" class="cm-top-link" data-view="siem">SIEM Console</button>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <!-- ToolNova Live Threat Stream Waveform + Mitigation Rate Card -->
+          <div class="cm-wave-card cm-glass px-3.5 py-2 items-center gap-4">
+            <div>
+              <div class="text-[9px] font-mono uppercase tracking-widest text-sky-200/70 mb-1">LIVE THREAT STREAM</div>
+              <div id="cm-wave-bars" class="cm-wave-bars"></div>
+            </div>
+            <div class="pl-3 border-l border-white/10 text-center">
+              <div id="cm-mitigation-pct" class="text-lg font-mono font-extrabold text-sky-300 leading-none">99.4%</div>
+              <div class="text-[9px] font-mono uppercase tracking-wider text-sky-200/70 mt-0.5">MITIGATED</div>
+            </div>
+          </div>
+
+          <button type="button" id="btn-clear-all" class="cm-btn ghost text-[11px]">Clear Filters</button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: 3D GLOBAL THREAT GLOBE -->
+      <section id="view-globe" class="cm-view active flex-1 justify-between gap-2">
+        <!-- Compact Filter Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 z-20">
+          <div class="flex flex-wrap items-center gap-1.5" id="globe-type-pills"></div>
+          <div class="flex items-center gap-2">
+            <select id="globe-city-select" class="cm-select text-xs"></select>
+            <button type="button" id="btn-globe-rotate" class="cm-btn ghost text-xs">Pause Spin</button>
+          </div>
+        </div>
+
+        <!-- 3D Globe Centerpiece -->
+        <div class="cm-hero-stage">
+          <!-- Royal Theme Giant Backdrop -->
+          <div class="cm-world-backdrop" aria-hidden="true">
+            <div class="cm-world-row">
+              <div class="cm-world-left">
+                <span class="cm-eyebrow">EXPLORE LIVE THREATS</span>
+                <span class="cm-world-letter">W</span>
+              </div>
+              <span class="cm-world-letter">RLD</span>
+            </div>
+          </div>
+
+          <!-- ToolNova Holographic Pedestal -->
+          <div class="cm-pedestal" aria-hidden="true"></div>
+
+          <!-- 60 FPS Three.js WebGL Globe -->
+          <div id="globe-container"></div>
+
+          <!-- ToolNova 4 Floating Threat Callouts -->
+          <div id="callout-0" class="cm-callout cm-callout-tl"></div>
+          <div id="callout-1" class="cm-callout cm-callout-tr"></div>
+          <div id="callout-2" class="cm-callout cm-callout-bl"></div>
+          <div id="callout-3" class="cm-callout cm-callout-br"></div>
+
+          <!-- Royal Theme Node Inspector -->
+          <div id="globe-inspector" class="cm-royal-inspector cm-glass p-4 w-72 absolute bottom-2 left-0 z-20">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span id="gi-role" class="text-[10px] font-mono uppercase tracking-widest text-rose-300 font-bold">ATTACK ORIGIN</span>
+              <span id="gi-count" class="font-mono text-xs font-extrabold text-sky-300">287 incidents</span>
+            </div>
+            <div id="gi-title" class="font-display font-extrabold text-lg text-white leading-tight">Beijing · China</div>
+            <div id="gi-group" class="text-xs text-sky-200/85 mt-0.5">APT41 / Volt Typhoon</div>
+            <div id="gi-routes" class="text-[11px] font-mono text-slate-300 mt-2 pt-2 border-t border-white/10"></div>
+          </div>
+        </div>
+
+        <!-- Bottom 3-Column ToolNova Insights / Shield Sync / Activity Feed -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 z-20 items-stretch">
+          <!-- Left: Real-Time Insights -->
+          <div class="lg:col-span-4 cm-glass p-3.5 space-y-2">
+            <div class="text-[10px] font-mono uppercase tracking-widest text-sky-200/75 font-bold">REAL-TIME INSIGHTS</div>
+            <div class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+              <div class="flex items-center justify-between"><span class="text-slate-300">Attacks Today</span><span id="kpi-attacks" class="font-mono font-extrabold text-rose-400">2,847</span></div>
+              <div class="flex items-center justify-between"><span class="text-slate-300">Countries Hit</span><span class="font-mono font-extrabold text-amber-300">73</span></div>
+              <div class="flex items-center justify-between"><span class="text-slate-300">Attack Vectors</span><span class="font-mono font-extrabold text-purple-300">14</span></div>
+              <div class="flex items-center justify-between"><span class="text-slate-300">Threats Blocked</span><span id="kpi-blocked" class="font-mono font-extrabold text-emerald-300">28,471</span></div>
+            </div>
+          </div>
+
+          <!-- Center: Live Sync Shield Badge -->
+          <div class="lg:col-span-3 cm-glass p-3 flex flex-col items-center justify-center text-center">
+            <div class="w-8 h-8 rounded-full bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-300 mb-1">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+            </div>
+            <div class="text-[10px] font-mono uppercase tracking-widest text-sky-200/75">LIVE SYNC · 1s</div>
+            <div class="font-mono text-xs font-extrabold text-white mt-0.5">
+              <span id="cm-clock">--:--:--</span>
+              <span id="cm-tick" class="text-sky-300 ml-1">#0</span>
+            </div>
+            <div class="text-[10px] font-mono text-emerald-300 mt-0.5">256-bit TLS · SIEM Active</div>
+          </div>
+
+          <!-- Right: Activity Feed -->
+          <div class="lg:col-span-5 cm-glass p-3.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-mono uppercase tracking-widest text-sky-200/75 font-bold">ACTIVITY FEED</span>
+              <span class="text-[10px] font-mono text-rose-300">● STREAMING</span>
+            </div>
+            <div id="globe-feed-list" class="space-y-1 text-[11px] max-h-[82px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: 2D HD SATELLITE ARC MAP (Leaflet) -->
+      <section id="view-map2d" class="cm-view gap-3">
+        <div class="cm-glass p-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5" id="map2d-layers"></div>
+          <div class="flex flex-wrap items-center gap-1.5" id="map2d-type-pills"></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-9 cm-glass p-2 relative">
+            <div id="leaflet-map" class="w-full h-[500px] rounded-xl overflow-hidden"></div>
+            <div class="hidden md:block absolute bottom-5 left-5 z-[800] cm-glass p-3 text-[11px] space-y-1">
+              <div class="text-[9px] font-extrabold uppercase tracking-widest text-sky-200/70 mb-1">Attack Type</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-[#ff2d55] inline-block"></span>Ransomware / Wiper</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-[#ff375f] inline-block"></span>APT / Espionage</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-[#ff9f0a] inline-block"></span>DDoS / Carding</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-[#bf5af2] inline-block"></span>Phishing</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-[#5ac8fa] inline-block"></span>BEC Fraud</div>
+            </div>
+          </div>
+          <div class="lg:col-span-3 cm-glass p-3.5 flex flex-col h-[516px]">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+              <span class="font-bold text-xs text-white">⚡ Live Attack Feed</span>
+              <span class="text-[10px] font-mono text-rose-300">LIVE 1s</span>
+            </div>
+            <div id="map2d-feed-list" class="flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: MULTI-SOURCE THREAT FEEDS -->
+      <section id="view-feeds" class="cm-view gap-3">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4" id="feeds-grid"></div>
+      </section>
+
+      <!-- VIEW 4: SIEM ATTACK CONSOLE & ANALYTICS -->
+      <section id="view-siem" class="cm-view gap-4">
+        <div class="cm-glass p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display font-extrabold text-base text-white">🔴 Real-Time Cyber Attack Console Stream</h2>
+              <p class="text-xs text-sky-200/70">Active SIEM monitoring pipeline · Incoming threat indicators &amp; payload vectors</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="siem-search" class="cm-input w-48" placeholder="Search actor, target, CVE..." />
+              <select id="siem-sev" class="cm-select">
+                <option value="all">All Severities</option>
+                <option value="critical">Critical</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+              <button type="button" id="btn-siem-clear" class="cm-btn ghost">Clear Filters</button>
+              <button type="button" id="btn-siem-csv" class="cm-btn">Export CSV</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-72 overflow-y-auto rounded-xl border border-white/10">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-950/60 text-sky-200/70 uppercase text-[10px] sticky top-0">
+                <tr>
+                  <th class="p-2.5">Time</th>
+                  <th class="p-2.5">Attack ID</th>
+                  <th class="p-2.5">Threat Actor</th>
+                  <th class="p-2.5">Target Entity</th>
+                  <th class="p-2.5">Vector</th>
+                  <th class="p-2.5">Port</th>
+                  <th class="p-2.5">Route</th>
+                  <th class="p-2.5">Severity</th>
+                  <th class="p-2.5">Status</th>
+                </tr>
+              </thead>
+              <tbody id="siem-body" class="divide-y divide-white/5"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="cm-glass p-4">
+            <h3 class="font-display font-bold text-sm text-white mb-3">🌍 Top Attack Origins</h3>
+            <div id="siem-origins" class="space-y-2.5"></div>
+          </div>
+          <div class="cm-glass p-4">
+            <h3 class="font-display font-bold text-sm text-white mb-3">⚔️ Attack Distribution</h3>
+            <div id="siem-dist" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="assets/js/data.js?v=2"></script>
+  <script src="assets/js/app.js?v=2"></script>
+</body>
+</html>

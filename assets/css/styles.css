@@ -1,0 +1,355 @@
+/* ============================================================================
+   Yousecop-CyberMap-3D — 60 FPS Three.js Globe & Dual Theme Stylesheet
+   Themes: "toolnova" (Default Night-City Obsidian) & "royal" (Space-Blue W-RLD)
+   ============================================================================ */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  color: #f8fafc;
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+/* ── Theme 1: ToolNova Night-City (Default) ──────────────────────────────── */
+body[data-theme="toolnova"] {
+  background: radial-gradient(circle at 50% 44%, #0d2558 0%, #06122d 44%, #030712 85%);
+}
+
+/* ── Theme 2: Royal World (W [GLOBE] RLD) ────────────────────────────────── */
+body[data-theme="royal"] {
+  background: radial-gradient(circle at 54% 46%, #2474eb 0%, #1145a8 34%, #082463 70%, #041236 100%);
+}
+
+/* Lightweight Static Starfield (Zero GPU repaint cost) */
+.cm-space-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(1.2px 1.2px at 14% 22%, rgba(255,255,255,0.65) 50%, transparent 100%),
+    radial-gradient(1px 1px at 28% 78%, rgba(186,230,253,0.55) 50%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 72% 18%, rgba(255,255,255,0.7) 50%, transparent 100%),
+    radial-gradient(1px 1px at 84% 64%, rgba(186,230,253,0.5) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 42% 12%, rgba(255,255,255,0.6) 50%, transparent 100%),
+    radial-gradient(1px 1px at 64% 85%, rgba(255,255,255,0.45) 50%, transparent 100%),
+    radial-gradient(1.3px 1.3px at 90% 34%, rgba(125,211,252,0.65) 50%, transparent 100%),
+    radial-gradient(1px 1px at 18% 58%, rgba(255,255,255,0.45) 50%, transparent 100%);
+  background-size: 480px 420px;
+}
+
+/* App Shell */
+.cm-shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Slim Left Vertical Rail */
+.cm-rail {
+  width: 60px;
+  flex-shrink: 0;
+  background: rgba(3, 9, 24, 0.92);
+  border-right: 1px solid rgba(56, 189, 248, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: 30;
+}
+
+.cm-rail-dots {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.cm-rail-dot {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.cm-rail-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.5);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.cm-rail-dot:hover::before { background: #ffffff; transform: scale(1.25); }
+.cm-rail-dot.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.5);
+}
+.cm-rail-dot.active::before {
+  width: 8px;
+  height: 8px;
+  background: #38bdf8;
+}
+.cm-rail-dot[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 46px;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #040d24;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #e0f2fe;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.cm-rail-dot:hover::after { opacity: 1; }
+
+/* Main Workspace */
+.cm-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 22px 18px;
+  gap: 10px;
+}
+
+/* Fast Translucent Cards (No heavy backdrop-filter blur lag) */
+.cm-glass {
+  background: rgba(6, 15, 38, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(2, 8, 24, 0.45);
+}
+
+/* Views — !important prevents Tailwind flex classes from overriding hidden state */
+.cm-view { display: none !important; }
+.cm-view.active { display: flex !important; flex-direction: column; }
+
+/* Top Nav Links */
+.cm-top-link {
+  padding: 6px 12px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(224, 242, 254, 0.78);
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  cursor: pointer;
+}
+.cm-top-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+.cm-top-link.active {
+  color: #030712;
+  background: #38bdf8;
+}
+body[data-theme="royal"] .cm-top-link.active {
+  background: #ffffff;
+  color: #041236;
+}
+
+/* Waveform Equalizer (Top-Right Card in ToolNova theme) */
+.cm-wave-card { display: flex; }
+body[data-theme="royal"] .cm-wave-card { display: none; }
+
+.cm-wave-bars {
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 28px;
+}
+.cm-wave-bar {
+  width: 2.5px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #60a5fa, #38bdf8);
+  transition: height 0.25s ease;
+}
+
+/* Hero Stage */
+.cm-hero-stage {
+  position: relative;
+  min-height: 455px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Royal World Backdrop (only visible in Royal theme) */
+.cm-world-backdrop {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+}
+body[data-theme="royal"] .cm-world-backdrop { display: flex; }
+
+.cm-world-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(13rem, 27vw, 25rem);
+  transform: translateY(8px);
+}
+.cm-world-left { display: flex; flex-direction: column; align-items: flex-start; }
+.cm-eyebrow {
+  font-size: clamp(0.65rem, 1vw, 0.85rem);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(224, 242, 254, 0.8);
+  margin-bottom: -8px;
+  margin-left: 4px;
+}
+.cm-world-letter {
+  font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+  font-size: clamp(4.6rem, 10vw, 9rem);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+}
+
+/* Holographic Pedestal beneath Globe (ToolNova theme) */
+.cm-pedestal {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 340px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.42) 0%, rgba(37, 99, 235, 0.16) 45%, transparent 74%);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 0 36px rgba(56, 189, 248, 0.3);
+  pointer-events: none;
+  z-index: 2;
+}
+.cm-pedestal::after {
+  content: "";
+  position: absolute;
+  inset: 10px 44px;
+  border-radius: 50%;
+  border: 1px dashed rgba(125, 211, 252, 0.4);
+}
+body[data-theme="royal"] .cm-pedestal { display: none; }
+
+/* Globe Canvas Container */
+#globe-container {
+  position: relative;
+  z-index: 5;
+  width: clamp(320px, 34vw, 440px);
+  height: clamp(320px, 34vw, 440px);
+  cursor: grab;
+}
+#globe-container:active { cursor: grabbing; }
+
+/* 4 Floating Threat Callouts around Globe (ToolNova theme) */
+.cm-callout {
+  position: absolute;
+  z-index: 15;
+  width: 225px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(6, 18, 46, 0.88);
+  border: 1px solid rgba(96, 165, 250, 0.34);
+  box-shadow: 0 8px 24px rgba(2, 8, 24, 0.5);
+  transition: border-color 0.2s ease;
+}
+.cm-callout:hover { border-color: #38bdf8; }
+.cm-callout-tl { top: 24px; left: 14px; }
+.cm-callout-tr { top: 24px; right: 14px; }
+.cm-callout-bl { bottom: 38px; left: 14px; }
+.cm-callout-br { bottom: 38px; right: 14px; }
+body[data-theme="royal"] .cm-callout { display: none; }
+
+/* Royal Inspector (only in Royal theme) */
+.cm-royal-inspector { display: none; }
+body[data-theme="royal"] .cm-royal-inspector { display: block; }
+
+/* Pills, Buttons, Inputs */
+.cm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  background: rgba(6, 22, 62, 0.78);
+  color: #e0f2fe;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.cm-pill:hover { border-color: #38bdf8; color: #ffffff; }
+.cm-pill.active { background: #38bdf8; border-color: #7dd3fc; color: #041236; }
+
+.cm-btn {
+  padding: 6px 13px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  background: rgba(14, 116, 214, 0.38);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.cm-btn:hover { background: rgba(56, 189, 248, 0.35); border-color: #7dd3fc; }
+.cm-btn.ghost { background: rgba(4, 14, 41, 0.72); border-color: rgba(148, 163, 184, 0.28); color: #cbd5e1; }
+.cm-btn.ghost:hover { border-color: #38bdf8; color: #ffffff; }
+
+.cm-input, .cm-select {
+  background: rgba(4, 14, 41, 0.88);
+  border: 1px solid rgba(125, 211, 252, 0.26);
+  color: #f8fafc;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+  outline: none;
+}
+.cm-input:focus, .cm-select:focus { border-color: #38bdf8; }
+
+/* Leaflet 2D Map */
+.leaflet-container { background: #041236 !important; border-radius: 12px; }
+.leaflet-popup-content-wrapper { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+.leaflet-popup-tip { display: none !important; }
+.leaflet-popup-content { margin: 0 !important; }
+.leaflet-control-zoom a { background: rgba(4, 14, 41, 0.92) !important; color: #e0f2fe !important; border-color: rgba(125, 211, 252, 0.25) !important; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: rgba(4, 14, 41, 0.6); }
+::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 999px; }
+
+@media (max-width: 1024px) {
+  .cm-callout { display: none !important; }
+  .cm-rail { width: 48px; }
+  .cm-main { padding: 12px 14px; }
+  .cm-world-row { gap: 11rem; }
+  .cm-world-letter { font-size: 3.6rem; }
+}
