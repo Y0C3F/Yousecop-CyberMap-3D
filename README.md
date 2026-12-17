@@ -4,6 +4,7 @@
 [![Live Sync](https://img.shields.io/badge/Auto--Sync-1s_Real--Time-ff2d55?style=for-the-badge)](MODE_OPERATOIRE.md)
 [![3D Engine](https://img.shields.io/badge/3D_Engine-Three.js_60_FPS-2563eb?style=for-the-badge)](index.html)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](LICENSE)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-0ea5e9?style=for-the-badge)](https://y0c3f.github.io/Yousecop-CyberMap-3D/)
 
 **Yousecop-CyberMap-3D** is a standalone, zero-backend **Global Cyber Threat Map & Telemetry Command Center** extracted from **YouSecOps**, powered by a lightweight **60 FPS Three.js WebGL 3D Globe** with **1-second automatic real-time synchronization**, **Clear Filters**, and **2 selectable UI themes** (**ToolNova Night-City** default and **Royal World**).
 
